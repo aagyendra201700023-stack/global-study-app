@@ -1,0 +1,44 @@
+name: Build Android App
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+
+    - name: Install system dependencies
+      run: |
+        sudo apt update
+        sudo apt install -y zip unzip openjdk-17-jdk
+
+    - name: Install Python dependencies
+      run: |
+        pip install buildozer cython kivy kivymd
+
+    - name: Initialize buildozer
+      run: |
+        buildozer init
+        sed -i 's/^title = .*/title = Global Study/' buildozer.spec
+        sed -i 's/^package.name = .*/package.name = globalstudy/' buildozer.spec
+        sed -i 's/^package.domain = .*/package.domain = org.global.study/' buildozer.spec
+        sed -i 's/^requirements = .*/requirements = python3,kivy,kivymd,sqlite3/' buildozer.spec
+
+    - name: Build APK
+      run: |
+        buildozer -v android debug
+
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: GlobalStudyAPK
+        path: bin/*.apk
